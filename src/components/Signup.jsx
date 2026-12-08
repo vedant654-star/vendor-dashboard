@@ -128,9 +128,30 @@ const Signup = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
-      const responseData = await response.json();
+      const responseText = await response.text();
+      let responseData = {};
+
+      if (responseText) {
+        try {
+          responseData = JSON.parse(responseText);
+        } catch {
+          if (response.status >= 500) {
+            throw new Error(
+              'Signup service is unavailable. Start FastAPI and ensure MySQL is configured and running.',
+            );
+          }
+          throw new Error('Signup service returned an invalid response. Please try again later.');
+        }
+      } else if (response.ok) {
+        throw new Error('Signup service returned an empty response. Please try again later.');
+      }
 
       if (!response.ok) {
+        if ([502, 503, 504].includes(response.status)) {
+          throw new Error(
+            'Signup service is unavailable. Start FastAPI and ensure MySQL is configured and running.',
+          );
+        }
         const detail = responseData.detail;
         const message = Array.isArray(detail)
           ? detail.map((issue) => issue.msg).join(' ')
@@ -146,7 +167,12 @@ const Signup = () => {
     } catch (error) {
       setFormMessage({
         type: 'error',
-        text: error instanceof Error ? error.message : 'Unable to create your account.',
+        text:
+          error instanceof TypeError
+            ? 'Cannot reach the signup service. Start FastAPI and ensure MySQL is configured and running.'
+            : error instanceof Error
+              ? error.message
+              : 'Unable to create your account.',
       });
     } finally {
       setIsSubmitting(false);
