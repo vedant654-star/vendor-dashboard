@@ -37,3 +37,18 @@ class SignupRequest(BaseModel):
 class SignupResponse(BaseModel):
     id: int
     message: str
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra='forbid')
+
+    identifier: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+    remember_me: bool = False
+
+
+class LoginResponse(BaseModel):
+    id: int
+    full_name: str
+    account_type: str
+    message: str

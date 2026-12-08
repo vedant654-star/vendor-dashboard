@@ -1,7 +1,6 @@
 import { useState } from 'react';
+import { postApiJson } from '../api';
 import './Signup.css';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 const citiesByState = {
   Delhi: ['New Delhi'],
@@ -15,7 +14,7 @@ const citiesByState = {
 
 const signupRoles = ['Vendor/Supplier', 'Architect/Designer', 'User'];
 
-const FieldIcon = ({ name }) => {
+export const FieldIcon = ({ name }) => {
   const commonProps = {
     'aria-hidden': true,
     fill: 'none',
@@ -78,7 +77,7 @@ const ChevronIcon = () => (
   </svg>
 );
 
-const EyeIcon = ({ visible }) => (
+export const EyeIcon = ({ visible }) => (
   <svg aria-hidden="true" fill="none" height="15" viewBox="0 0 24 24" width="15">
     <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" strokeWidth="1.6" />
     <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.6" />
@@ -123,41 +122,7 @@ const Signup = () => {
     setFormMessage(null);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-      const responseText = await response.text();
-      let responseData = {};
-
-      if (responseText) {
-        try {
-          responseData = JSON.parse(responseText);
-        } catch {
-          if (response.status >= 500) {
-            throw new Error(
-              'Signup service is unavailable. Start FastAPI and ensure MySQL is configured and running.',
-            );
-          }
-          throw new Error('Signup service returned an invalid response. Please try again later.');
-        }
-      } else if (response.ok) {
-        throw new Error('Signup service returned an empty response. Please try again later.');
-      }
-
-      if (!response.ok) {
-        if ([502, 503, 504].includes(response.status)) {
-          throw new Error(
-            'Signup service is unavailable. Start FastAPI and ensure MySQL is configured and running.',
-          );
-        }
-        const detail = responseData.detail;
-        const message = Array.isArray(detail)
-          ? detail.map((issue) => issue.msg).join(' ')
-          : detail || 'Unable to create your account.';
-        throw new Error(message);
-      }
+      await postApiJson('/api/signup', formData);
 
       setFormMessage({
         type: 'success',
@@ -167,12 +132,7 @@ const Signup = () => {
     } catch (error) {
       setFormMessage({
         type: 'error',
-        text:
-          error instanceof TypeError
-            ? 'Cannot reach the signup service. Start FastAPI and ensure MySQL is configured and running.'
-            : error instanceof Error
-              ? error.message
-              : 'Unable to create your account.',
+        text: error instanceof Error ? error.message : 'Unable to create your account.',
       });
     } finally {
       setIsSubmitting(false);
